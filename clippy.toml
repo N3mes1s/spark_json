@@ -1,0 +1,19 @@
+# Org-standard Rust Clippy configuration (Option A reference profile).
+# Paired with `[workspace.lints.clippy]` (or `[lints.clippy]`) in root Cargo.toml.
+
+# Fail-closed in production code; stay ergonomic in unit/integration tests.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-dbg-in-tests = true
+
+# Keep functions small, flat, and reviewable.
+too-many-lines-threshold = 100
+cognitive-complexity-threshold = 25
+too-many-arguments-threshold = 7
+
+# Ban OOM / leak hazards across all services.
+disallowed-methods = [
+    { path = "std::vec::Vec::leak", reason = "Do not leak heap memory; bind lifetimes cleanly." },
+    { path = "std::boxed::Box::leak", reason = "Do not leak heap memory; bind lifetimes cleanly." },
+]

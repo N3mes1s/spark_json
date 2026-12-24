@@ -1,0 +1,9 @@
+/target/
+/spark/obj/
+/spark/lib/
+/spark/alire/
+/spark/config/
+*.ali
+*.o
+*.stderr
+*.stdout

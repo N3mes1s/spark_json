@@ -1,0 +1,12 @@
+name = "spark_json"
+description = "Formally verified strict RFC 8259 JSON tape parser in SPARK"
+version = "0.1.0"
+
+authors = ["spark_json contributors"]
+maintainers = ["spark_json maintainers <spark-json@users.noreply.github.com>"]
+maintainers-logins = ["spark-json"]
+licenses = "MIT"
+project-files = ["spark_json.gpr"]
+
+[[depends-on]]
+gnatprove = "^16.2.0"

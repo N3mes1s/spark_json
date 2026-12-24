@@ -1,0 +1,9 @@
+[package]
+name = "spark-json-sys"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+links = "spark_json"
+
+[lints]
+workspace = true

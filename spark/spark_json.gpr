@@ -1,0 +1,35 @@
+library project Spark_Json is
+
+   type Build_Mode_Type is ("verified_release", "checked");
+   Build_Mode : Build_Mode_Type := external ("SPARK_JSON_BUILD_MODE", "verified_release");
+   Obj_Dir    := external ("SPARK_JSON_OBJ_DIR", "obj");
+   Lib_Dir    := external ("SPARK_JSON_LIB_DIR", "lib");
+
+   for Library_Name use "spark_json";
+   for Source_Dirs use ("src");
+   for Object_Dir use Obj_Dir;
+   for Library_Dir use Lib_Dir;
+   for Library_Kind use "static";
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      case Build_Mode is
+         when "verified_release" =>
+            --  Checks in SPARK_Mode => On units are mathematically proved absent
+            --  by GNATprove (0 unproved), allowing a zero-Ada-runtime static
+            --  archive linkable directly by Rust/C.
+            for Default_Switches ("Ada") use
+              ("-gnat2022", "-O2", "-gnatp", "-gnatwa", "-gnatw.X", "-fPIC");
+         when "checked" =>
+            --  Full runtime checks (range, index, overflow, validity) including
+            --  the unproved SPARK_Mode => Off C_Api marshaling shim.
+            for Default_Switches ("Ada") use
+              ("-gnat2022", "-O2", "-gnato", "-gnatVa", "-gnatwa", "-gnatw.X", "-fPIC");
+      end case;
+   end Compiler;
+
+   package Prove is
+      for Proof_Switches ("Ada") use ("--checks-as-errors=on", "-j0");
+   end Prove;
+
+end Spark_Json;

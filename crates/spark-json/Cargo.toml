@@ -1,0 +1,11 @@
+[package]
+name = "spark-json"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+spark-json-sys = { path = "../spark-json-sys" }
+
+[lints]
+workspace = true

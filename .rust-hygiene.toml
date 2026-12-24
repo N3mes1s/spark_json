@@ -1,0 +1,21 @@
+# Declarative Rust workspace hygiene policy (managed by `rust-guard`).
+
+[limits]
+max_prod_lines = 500
+max_fn_lines = 100
+baseline_file = ".rust-hygiene-baseline.json"
+
+[scan]
+include_globs = ["crates/**/src/**/*.rs"]
+filename_check_roots = ["crates"]
+forbidden_filename_regex = "^slice[0-9]+"
+
+[workspace]
+require_workspace_lints = true
+require_root_lints = true
+forbid_inner_clippy_allow = true
+
+[dag]
+# Auto-seeded one-way internal crate dependency graph; tighten as you refactor.
+spark-json = ["spark-json-sys"]
+spark-json-sys = []

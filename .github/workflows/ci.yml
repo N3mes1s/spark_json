@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    name: SPARK Proof + Rust Tests (verified_release & checked)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Install Alire and GNAT toolchain
+        uses: alire-project/setup-alire@v4
+        with:
+          toolchain: gnat_native, gprbuild
+
+      - name: Verify C11 public header
+        run: cc -std=c11 -Wall -Wextra -Werror -fsyntax-only -x c include/spark_json.h
+
+      - name: Build zero-Ada-runtime static archive and check external symbols
+        run: |
+          alr -C spark build
+          EXT_SYMS=$(nm -u spark/lib/libspark_json.a | awk '$1 == "U" {print $2}' | sort -u | grep -v '^memset$' || true)
+          if [ -n "$EXT_SYMS" ]; then
+            echo "Unexpected external symbols in libspark_json.a:"
+            echo "$EXT_SYMS"
+            exit 1
+          fi
+
+      - name: Run fresh full GNATprove formal verification
+        run: |
+          rm -rf spark/obj/gnatprove
+          alr -C spark exec -- gnatprove -P spark_json.gpr --level=2 --report=statistics
+
+      - name: Check Rust formatting and two-pass strict Clippy
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --lib --bins -- -D warnings -D clippy::expect_used
+          cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Clone pinned nst/JSONTestSuite corpus
+        run: |
+          git clone --no-checkout https://github.com/nst/JSONTestSuite.git /tmp/JSONTestSuite
+          git -C /tmp/JSONTestSuite checkout 1ef36fa01286573e846ac449e8683f8833c5b26a
+
+      - name: Run full Rust test suite (verified_release)
+        env:
+          JSON_TEST_SUITE_DIR: /tmp/JSONTestSuite
+        run: cargo test --release --workspace -- --nocapture
+
+      - name: Run full Rust test suite (checked mode with -gnato -gnatVa)
+        env:
+          SPARK_JSON_BUILD_MODE: checked
+          JSON_TEST_SUITE_DIR: /tmp/JSONTestSuite
+        run: cargo test --workspace -- --nocapture

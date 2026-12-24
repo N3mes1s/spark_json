@@ -1,0 +1,8 @@
+{
+  "schema": "rust-hygiene-baseline/v1",
+  "max_prod_lines": 500,
+  "max_fn_lines": 100,
+  "files": {},
+  "functions": {},
+  "inner_clippy_allows": {}
+}
