@@ -46,6 +46,7 @@ fn build_with_alire(spark_dir: &Path, out_dir: &Path, mode: &str) -> PathBuf {
     let lib_arg = format!("-XSPARK_JSON_LIB_DIR={}", lib_dir.display());
 
     let status = Command::new("alr")
+        .arg("-n")
         .arg("-C")
         .arg(spark_dir)
         .arg("build")
@@ -78,6 +79,7 @@ fn discover_gnat_rts_dir(spark_dir: &Path) -> PathBuf {
     }
 
     let output = Command::new("alr")
+        .arg("-n")
         .arg("-C")
         .arg(spark_dir)
         .arg("exec")

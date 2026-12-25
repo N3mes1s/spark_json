@@ -20,16 +20,17 @@ jobs:
           components: rustfmt, clippy
 
       - name: Install Alire and GNAT toolchain
-        uses: alire-project/setup-alire@v4
+        uses: alire-project/setup-alire@v6
         with:
-          toolchain: gnat_native, gprbuild
+          version: '2.1.1'
+          toolchain: 'gnat_native gprbuild'
 
       - name: Verify C11 public header
-        run: cc -std=c11 -Wall -Wextra -Werror -fsyntax-only -x c include/spark_json.h
+        run: cc -std=c11 -Wall -Wextra -Werror -pedantic -fsyntax-only -x c include/spark_json.h
 
       - name: Build zero-Ada-runtime static archive and check external symbols
         run: |
-          alr -C spark build
+          alr -n -C spark build
           EXT_SYMS=$(nm -u spark/lib/libspark_json.a | awk '$1 == "U" {print $2}' | sort -u | grep -v '^memset$' || true)
           if [ -n "$EXT_SYMS" ]; then
             echo "Unexpected external symbols in libspark_json.a:"
@@ -40,7 +41,7 @@ jobs:
       - name: Run fresh full GNATprove formal verification
         run: |
           rm -rf spark/obj/gnatprove
-          alr -C spark exec -- gnatprove -P spark_json.gpr --level=2 --report=statistics
+          alr -n -C spark exec -- gnatprove -P spark_json.gpr --level=2 -j0 --report=statistics
 
       - name: Check Rust formatting and two-pass strict Clippy
         run: |
