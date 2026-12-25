@@ -31,7 +31,9 @@ jobs:
       - name: Build zero-Ada-runtime static archive and check external symbols
         run: |
           alr -n -C spark build
-          EXT_SYMS=$(nm -u spark/lib/libspark_json.a | awk '$1 == "U" {print $2}' | sort -u | grep -v '^memset$' || true)
+          UNDEF=$(nm -u spark/lib/libspark_json.a | awk '$1 == "U" {print $2}' | sort -u)
+          DEF=$(nm --defined-only spark/lib/libspark_json.a | awk 'NF == 3 {print $3}' | sort -u)
+          EXT_SYMS=$(comm -23 <(printf '%s\n' "$UNDEF") <(printf '%s\n' "$DEF") | grep -v '^memset$' || true)
           if [ -n "$EXT_SYMS" ]; then
             echo "Unexpected external symbols in libspark_json.a:"
             echo "$EXT_SYMS"
