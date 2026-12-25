@@ -6,9 +6,10 @@ on:
   pull_request:
 
 jobs:
-  verify:
-    name: SPARK Proof + Rust Tests (verified_release & checked)
+  rust-and-c:
+    name: C ABI + Static Archive + Rust Tests (verified_release & checked)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout repository
@@ -40,11 +41,6 @@ jobs:
             exit 1
           fi
 
-      - name: Run fresh full GNATprove formal verification
-        run: |
-          rm -rf spark/obj/gnatprove
-          alr -n -C spark exec -- gnatprove -P spark_json.gpr --level=2 -j0 --report=statistics
-
       - name: Check Rust formatting and two-pass strict Clippy
         run: |
           cargo fmt --all -- --check
@@ -66,3 +62,54 @@ jobs:
           SPARK_JSON_BUILD_MODE: checked
           JSON_TEST_SUITE_DIR: /tmp/JSONTestSuite
         run: cargo test --workspace -- --nocapture
+
+  spark-proof:
+    name: SPARK Proof (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: core-and-scanners
+            units: spark_json.ads spark_json-utf8.adb spark_json-bloom.adb spark_json-abi_guards.adb spark_json-c_api.adb spark_json-numbers.adb spark_json-strings.adb
+          - shard: specs-and-model
+            units: spark_json-grammar_spec.adb spark_json-proof_model.adb
+          - shard: completeness-model
+            units: spark_json-completeness_model.adb
+          - shard: parser
+            units: spark_json-parser.adb
+          - shard: parser-state
+            units: spark_json-parser_state.adb
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Alire and GNAT toolchain
+        uses: alire-project/setup-alire@v6
+        with:
+          version: '2.1.1'
+          toolchain: 'gnat_native gprbuild'
+
+      - name: Restore GNATprove proof cache
+        uses: actions/cache@v5
+        with:
+          path: spark/obj/gp_cache
+          key: gnatprove-16.2.0-${{ matrix.shard }}-${{ hashFiles('spark/alire.toml', 'spark/spark_json.gpr', 'spark/src/**') }}
+          restore-keys: |
+            gnatprove-16.2.0-${{ matrix.shard }}-
+
+      - name: Run GNATprove formal verification (--level=2)
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/spark/obj/gp_cache"
+          alr -n -C spark exec -- gnatprove \
+            -P spark_json.gpr \
+            --level=2 \
+            --checks-as-errors=on \
+            --warnings=error \
+            --report=fail \
+            -j0 \
+            --memcached-server="file:$GITHUB_WORKSPACE/spark/obj/gp_cache" \
+            -u ${{ matrix.units }}
+          head -n 25 spark/obj/gnatprove/gnatprove.out
